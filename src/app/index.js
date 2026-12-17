@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
-import { Text, Pressable, Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Notifications from 'expo-notifications';
+import * as Notifications from "expo-notifications";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -13,15 +13,15 @@ Notifications.setNotificationHandler({
 });
 
 export default function Index() {
-  const [mensagem, setMensagem] = useState('Nenhuma notificação ainda');
+  const [mensagem, setMensagem] = useState("Nenhuma notificação ainda");
 
   useEffect(() => {
-    // listeners: notificação que chega e toque do usuário nela
     const recebida = Notifications.addNotificationReceivedListener(() => {
-      setMensagem('Notificação recebida');
+      setMensagem("Notificação recebida");
     });
+
     const toque = Notifications.addNotificationResponseReceivedListener(() => {
-      setMensagem('Você tocou na notificação');
+      setMensagem("Você tocou na notificação");
     });
 
     return () => {
@@ -31,40 +31,55 @@ export default function Index() {
   }, []);
 
   async function pedirPermissao() {
-    // no android o canal precisa existir antes do pedido de permissão
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('padrao', {
-        name: 'Padrão',
-        importance: Notifications.AndroidImportance.MAX,
+    try {
+      const resposta = await Notifications.requestPermissionsAsync();
+
+      if (resposta.status === "granted") {
+        setMensagem("Permissão concedida");
+      } else {
+        setMensagem("Permissão negada");
+      }
+    } catch (erro) {
+      console.log("Erro na permissão:", erro);
+      setMensagem("Erro ao solicitar permissão");
+    }
+  }
+
+  async function agendar() {
+    try {
+      const resposta = await Notifications.requestPermissionsAsync();
+
+      if (resposta.status !== "granted") {
+        setMensagem("Permita as notificações primeiro");
+        return;
+      }
+
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: "Lembrete",
+          body: "Esta é uma notificação local",
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: 5,
+        },
       });
-    }
 
-    const resposta = await Notifications.requestPermissionsAsync();
-    if (resposta.status === 'granted') {
-      setMensagem('Permissão concedida');
-    } else {
-      setMensagem('Permissão negada');
+      setMensagem("Notificação agendada para daqui a 5 segundos");
+    } catch (erro) {
+      console.log("Erro ao agendar:", erro);
+      setMensagem("Erro ao agendar notificação");
     }
   }
 
-  function agendar() {
-    Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'Lembrete',
-        body: 'Esta é uma notificação local',
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: 5,
-        channelId: 'padrao',
-      },
-    });
-    setMensagem('Notificação agendada para daqui a 5 segundos');
-  }
-
-  function cancelar() {
-    Notifications.cancelAllScheduledNotificationsAsync();
-    setMensagem('Notificações canceladas');
+  async function cancelar() {
+    try {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      setMensagem("Notificações canceladas");
+    } catch (erro) {
+      console.log("Erro ao cancelar:", erro);
+      setMensagem("Erro ao cancelar notificações");
+    }
   }
 
   return (
@@ -90,30 +105,30 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     padding: 16,
   },
   titulo: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginBottom: 12,
   },
   mensagem: {
     fontSize: 18,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 24,
   },
   botao: {
     width: 220,
-    backgroundColor: '#1565c0',
+    backgroundColor: "#1565c0",
     padding: 12,
     borderRadius: 8,
     marginVertical: 8,
   },
   texto_botao: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 18,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });
